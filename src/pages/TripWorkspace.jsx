@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { ItineraryTab } from '../components/ItineraryTab';
 import { DigitalTwinTab } from '../components/DigitalTwin/DigitalTwinTab';
 import { DestinationGallery } from '../components/DestinationGallery';
+import { InviteMemberDialog, InvitationList } from '../components/MemberInvitations';
+import { SplitValueInputs, expenseSharePayload } from '../components/ExpenseSplitInputs';
 import {
   LayoutDashboard, Receipt, CalendarCheck, Users, BookOpen, Scale, FileText, Settings,
   Plus, Upload, DollarSign, CheckCircle2, AlertTriangle, ArrowUpRight, ArrowDownLeft,
@@ -16,13 +18,13 @@ import {
 export const TripWorkspace = () => {
   const { tripId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get('tab') === 'people' ? 'people' : 'dashboard');
   const [loading, setLoading] = useState(true);
   const [tripData, setTripData] = useState(null);
   const [copiedInvite, setCopiedInvite] = useState(false);
-  const [registeredMembers, setRegisteredMembers] = useState([]);
   const [itineraryData, setItineraryData] = useState(null);
 
   // AI Savings Recommendations state
@@ -36,7 +38,7 @@ export const TripWorkspace = () => {
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [showAddBookingModal, setShowAddBookingModal] = useState(false);
   const [showAddParticipantModal, setShowAddParticipantModal] = useState(false);
-  const [addParticipantMode, setAddParticipantMode] = useState('registered'); // 'registered' | 'manual'
+  const [invitationRefresh, setInvitationRefresh] = useState(0);
   const [showDepartModal, setShowDepartModal] = useState(false);
   const [selectedParticipantForDepart, setSelectedParticipantForDepart] = useState(null);
 
@@ -88,15 +90,6 @@ export const TripWorkspace = () => {
     subgroupTag: ''
   });
 
-  // Participant Form State
-  const [participantForm, setParticipantForm] = useState({
-    name: '',
-    email: '',
-    cost_tier: 'STANDARD',
-    tier_multiplier: 1.0,
-    user_id: ''
-  });
-
   // Optimized AI Savings Recommendations loader: utilizes sessionStorage cache to prevent unnecessary API pings
   const loadRecommendations = async (locationOverride = null, isRefresh = false) => {
     const locKey = locationOverride || activeRecommendationLocation || 'primary';
@@ -146,15 +139,10 @@ export const TripWorkspace = () => {
 
   const loadTripData = async () => {
     try {
-      const [res, membersRes, itineraryRes] = await Promise.all([
+      const [res, itineraryRes] = await Promise.all([
         api.getTripById(tripId),
-        api.getMembers().catch(() => ({ success: false, members: [] })),
         api.getItinerary(tripId).catch(() => ({ success: false, itinerary: [] }))
       ]);
-
-      if (membersRes && membersRes.success) {
-        setRegisteredMembers(membersRes.members || []);
-      }
 
       if (itineraryRes && itineraryRes.success) {
         setItineraryData(itineraryRes);
@@ -163,18 +151,20 @@ export const TripWorkspace = () => {
       if (res.success) {
         setTripData(res);
         if (res.participants && res.participants.length > 0 && !expenseForm.payerId) {
-          const myPart = res.myParticipant || res.participants[0];
+          const active = res.participants.filter(p => ['active', 'confirmed'].includes(p.status));
+          const myPart = res.myParticipant || active[0];
+          if (!myPart) return;
           setExpenseForm(prev => ({
             ...prev,
             payerId: myPart._id,
-            selectedParticipantIds: res.participants.map(p => p._id)
+            selectedParticipantIds: active.map(p => p._id)
           }));
           setBookingForm(prev => ({
             ...prev,
             location: prev.location || res.trip.destination || '',
             start_date: res.trip.start_date.split('T')[0],
             end_date: res.trip.end_date.split('T')[0],
-            assigned_participant_ids: res.participants.map(p => p._id)
+            assigned_participant_ids: active.map(p => p._id)
           }));
         }
       }
@@ -188,6 +178,20 @@ export const TripWorkspace = () => {
   useEffect(() => {
     loadTripData();
   }, [tripId]);
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('tab') === 'people') setActiveTab('people');
+  }, [location.search]);
+
+  useEffect(() => {
+    if (activeTab !== 'people') return;
+    let current = true;
+    const refresh = () => api.getTripById(tripId).then(res => {
+      if (current && res.success) setTripData(res);
+    }).catch(() => {});
+    const timer = setInterval(refresh, 30000);
+    return () => { current = false; clearInterval(timer); };
+  }, [activeTab, tripId]);
 
   // Only load recommendations when user views the dashboard tab and it's not already in memory
   useEffect(() => {
@@ -210,6 +214,16 @@ export const TripWorkspace = () => {
   }
 
   const { trip, participants, expenses, bookings, myParticipant, stats } = tripData;
+  const activeParticipants = participants.filter(p => ['active', 'confirmed'].includes(p.status));
+  const openNewExpense = () => {
+    setExpenseForm(prev => ({
+      ...prev, payerId: myParticipant?._id || activeParticipants[0]?._id || '',
+      selectedParticipantIds: activeParticipants.map(p => p._id),
+      splitMethod: 'EQUAL', splitValues: {}
+    }));
+    setWizardStep(1);
+    setShowAddExpenseModal(true);
+  };
   const netBalance = myParticipant ? myParticipant.balance : 0; // positive = owed money, negative = owes money
 
   const hostId = trip.organizer_id?._id || trip.organizer_id;
@@ -263,6 +277,8 @@ export const TripWorkspace = () => {
     const mappedCategory = block.category === 'DINING' ? 'FOOD' : block.category === 'LODGING' ? 'ACCOMMODATION' : (['FOOD', 'ACCOMMODATION', 'TRANSPORT', 'ACTIVITY', 'OTHER'].includes(block.category) ? block.category : 'OTHER');
     setExpenseForm(prev => ({
       ...prev,
+      payerId: myParticipant?._id || activeParticipants[0]?._id || '',
+      selectedParticipantIds: activeParticipants.map(p => p._id),
       description: block.title || '',
       category: mappedCategory,
       itineraryBlockId: block._id,
@@ -338,7 +354,7 @@ export const TripWorkspace = () => {
     e.preventDefault();
     try {
       const numAmt = Number(expenseForm.amount);
-      const participantObjs = expenseForm.selectedParticipantIds.map(id => ({ memberId: id }));
+      const participantObjs = expenseSharePayload(expenseForm);
 
       const res = await api.createExpense(tripId, {
         description: expenseForm.description,
@@ -407,8 +423,8 @@ export const TripWorkspace = () => {
         const ext = res.extractedData;
         setParsedData(ext);
 
-        const defaultPayer = participants.find(p => p.email === user?.email)?._id || participants[0]?._id || '';
-        const allParticipantIds = participants.map(p => p._id);
+        const defaultPayer = myParticipant?._id || activeParticipants[0]?._id || '';
+        const allParticipantIds = activeParticipants.map(p => p._id);
 
         setExpenseForm(prev => ({
           ...prev,
@@ -465,19 +481,15 @@ export const TripWorkspace = () => {
     }
   };
 
-  // Handlers for Add Participant
-  const handleAddParticipant = async (e) => {
-    e.preventDefault();
+  const handleMemberAction = async (person, action) => {
+    const question = action === 'transfer' ? 'Transfer trip ownership to ' : 'Remove or leave the trip as ';
+    if (!window.confirm(question + person.name + '?')) return;
     try {
-      const res = await api.addParticipant(tripId, participantForm);
-      if (res.success) {
-        setShowAddParticipantModal(false);
-        setParticipantForm({ name: '', email: '', cost_tier: 'STANDARD', tier_multiplier: 1.0 });
-        loadTripData();
-      }
-    } catch (err) {
-      alert(err.message || 'Error adding participant');
-    }
+      if (action === 'transfer') await api.transferOwner(tripId, person._id);
+      else await api.removeParticipant(tripId, person._id);
+      if (action === 'remove' && person.user_id && String(person.user_id) === String(currentUserId)) navigate('/trips');
+      else loadTripData();
+    } catch (err) { alert(err.message || 'Could not update membership.'); }
   };
 
   // Handlers for Early Departure Recalculation
@@ -511,10 +523,10 @@ export const TripWorkspace = () => {
             <span className={trip.status === 'active' ? 'sticker-badge' : 'sticker-badge-navy'}>
               {trip.status.replace('_', ' ')}
             </span>
-            <span className={trip.isOrganizer ? 'sticker-badge' : 'sticker-badge-navy'} style={{ fontSize: '10px', padding: '3px 8px' }}>
-              {trip.isOrganizer ? '👑 TRIP HOST' : '🎒 MEMBER'}
+            <span className={isHost ? 'sticker-badge' : 'sticker-badge-navy'} style={{ fontSize: '10px', padding: '3px 8px' }}>
+              {isHost ? '👑 TRIP HOST' : '🎒 MEMBER'}
             </span>
-            {trip.inviteCode && (
+            {trip.inviteCode && trip.invitationMode !== 'email' && (
               <div style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -564,7 +576,7 @@ export const TripWorkspace = () => {
           <button className="btn-ghost-cream" onClick={() => setShowReceiptModal(true)}>
             <Sparkles size={16} color="var(--color-forest-ink)" /> AI RECEIPT OCR
           </button>
-          <button className="btn-meadow" onClick={() => { setWizardStep(1); setShowAddExpenseModal(true); }}>
+          <button className="btn-meadow" onClick={openNewExpense}>
             <Plus size={18} /> ADD EXPENSE
           </button>
         </div>
@@ -713,7 +725,7 @@ export const TripWorkspace = () => {
             setActiveRecommendationLocation(loc);
             loadRecommendations(loc);
           }}
-          onAddExpense={() => { setWizardStep(1); setShowAddExpenseModal(true); }}
+          onAddExpense={openNewExpense}
           onAddBooking={() => setShowAddBookingModal(true)}
           onOpenSettlement={() => setActiveTab('settlement')}
           onOpenExpenses={() => setActiveTab('expenses')}
@@ -756,7 +768,7 @@ export const TripWorkspace = () => {
           isHost={isHost}
           isOverBudget={isOverBudget}
           overBudgetAmount={overBudgetAmount}
-          onAddExpense={() => { setWizardStep(1); setShowAddExpenseModal(true); }}
+          onAddExpense={openNewExpense}
           onOpenReceiptModal={() => setShowReceiptModal(true)}
           onEditExpense={handleOpenEditExpense}
           onDeleteExpense={handleDeleteExpense}
@@ -782,11 +794,13 @@ export const TripWorkspace = () => {
         <PeopleTab
           participants={participants}
           trip={trip}
+          isHost={isHost} myParticipant={myParticipant} onMemberAction={handleMemberAction}
           onAddParticipant={() => setShowAddParticipantModal(true)}
           onDepartParticipant={(p) => { setSelectedParticipantForDepart(p); setShowDepartModal(true); }}
           onRefresh={loadTripData}
         />
       )}
+      {activeTab === 'people' && isHost && <InvitationList tripId={tripId} expenses={expenses} participants={participants} refreshKey={invitationRefresh} onRefresh={loadTripData} />}
 
       {/* 5. LEDGER TAB */}
       {activeTab === 'ledger' && (
@@ -845,7 +859,7 @@ export const TripWorkspace = () => {
           setStep={setWizardStep}
           expenseForm={expenseForm}
           setExpenseForm={setExpenseForm}
-          participants={participants}
+          participants={activeParticipants}
           parsedData={parsedData}
           itineraryBlocks={itineraryData?.itinerary || tripData?.itineraryBlocks || []}
           onSubmit={handleExpenseSubmit}
@@ -1167,154 +1181,9 @@ export const TripWorkspace = () => {
       )}
 
       {/* Add Participant Modal */}
-      {showAddParticipantModal && (
-        <div className="modal-overlay" onClick={() => setShowAddParticipantModal(false)}>
-          <div className="modal-dialog" style={{ maxWidth: '480px' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div>
-                <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--color-forest-ink)' }}>Add Trip Participant</h3>
-                <p style={{ fontSize: '12px', color: 'var(--color-moss-gray)', marginTop: '2px' }}>Add members to track shared & side-quest spends</p>
-              </div>
-              <button onClick={() => setShowAddParticipantModal(false)} style={{ background: 'none', border: 'none', fontSize: '22px', cursor: 'pointer', color: 'var(--color-muted)' }}>×</button>
-            </div>
-
-            {/* Mode Selector Tabs */}
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', background: '#f1f5f9', padding: '4px', borderRadius: '10px' }}>
-              <button
-                type="button"
-                onClick={() => setAddParticipantMode('registered')}
-                style={{
-                  flex: 1, padding: '8px 12px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '12px',
-                  backgroundColor: addParticipantMode === 'registered' ? '#ffffff' : 'transparent',
-                  boxShadow: addParticipantMode === 'registered' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                  color: addParticipantMode === 'registered' ? 'var(--color-forest-ink)' : 'var(--color-muted)'
-                }}
-              >
-                🎒 Pick Member Account ({registeredMembers.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddParticipantMode('manual');
-                  setParticipantForm(prev => ({ ...prev, user_id: '' }));
-                }}
-                style={{
-                  flex: 1, padding: '8px 12px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '12px',
-                  backgroundColor: addParticipantMode === 'manual' ? '#ffffff' : 'transparent',
-                  boxShadow: addParticipantMode === 'manual' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                  color: addParticipantMode === 'manual' ? 'var(--color-forest-ink)' : 'var(--color-muted)'
-                }}
-              >
-                ✉️ New Guest / Email
-              </button>
-            </div>
-
-            <form onSubmit={handleAddParticipant} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {addParticipantMode === 'registered' ? (
-                <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px', color: 'var(--color-forest-ink)' }}>Select Registered Member Account *</label>
-                  <select
-                    required
-                    value={participantForm.user_id || ''}
-                    onChange={(e) => {
-                      const selId = e.target.value;
-                      const found = registeredMembers.find(m => m._id === selId);
-                      if (found) {
-                        setParticipantForm(prev => ({
-                          ...prev,
-                          user_id: found._id,
-                          name: found.name,
-                          email: found.email
-                        }));
-                      } else {
-                        setParticipantForm(prev => ({ ...prev, user_id: '', name: '', email: '' }));
-                      }
-                    }}
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '14px', backgroundColor: '#ffffff' }}
-                  >
-                    <option value="">-- Choose Registered Traveler --</option>
-                    {registeredMembers.map(m => {
-                      const isAlready = participants.some(p => (p.user_id && p.user_id === m._id) || p.email.toLowerCase() === m.email.toLowerCase());
-                      return (
-                        <option key={m._id} value={m._id} disabled={isAlready}>
-                          {m.name} ({m.email}) {m.role === 'member' ? '• 🎒 Member' : '• 👑 Host'} {isAlready ? '[Already in Trip]' : ''}
-                        </option>
-                      );
-                    })}
-                  </select>
-
-                  {participantForm.user_id && (
-                    <div style={{ marginTop: '10px', padding: '10px 12px', backgroundColor: '#f0fdf4', border: '1px solid #86efac', borderRadius: '8px', fontSize: '12px', color: '#166534', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <CheckCircle2 size={16} color="#15803d" />
-                      <span>Ready to link: <strong>{participantForm.name}</strong> ({participantForm.email})</span>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px', color: 'var(--color-forest-ink)' }}>Participant Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Sarah Connor"
-                      value={participantForm.name}
-                      onChange={(e) => setParticipantForm({ ...participantForm, name: e.target.value })}
-                      style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '14px', backgroundColor: '#ffffff' }}
-                    />
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px', color: 'var(--color-forest-ink)' }}>Email Address *</label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="sarah@example.com"
-                      value={participantForm.email}
-                      onChange={(e) => setParticipantForm({ ...participantForm, email: e.target.value })}
-                      style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '14px', backgroundColor: '#ffffff' }}
-                    />
-                  </div>
-                </>
-              )}
-
-              <div className="responsive-grid-form" style={{ gap: '12px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px', color: 'var(--color-forest-ink)' }}>Cost Tier</label>
-                  <select
-                    value={participantForm.cost_tier}
-                    onChange={(e) => {
-                      const tier = e.target.value;
-                      const mult = tier === 'STUDENT' ? 0.75 : tier === 'SPONSOR' ? 1.25 : 1.0;
-                      setParticipantForm({ ...participantForm, cost_tier: tier, tier_multiplier: mult });
-                    }}
-                    style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '14px', backgroundColor: '#ffffff' }}
-                  >
-                    <option value="STANDARD">Standard (1.0x)</option>
-                    <option value="STUDENT">Student / Discount (0.75x)</option>
-                    <option value="SPONSOR">Sponsor / Premium (1.25x)</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px', color: 'var(--color-forest-ink)' }}>Multiplier</label>
-                  <input
-                    type="number"
-                    step="0.05"
-                    value={participantForm.tier_multiplier}
-                    onChange={(e) => setParticipantForm({ ...participantForm, tier_multiplier: Number(e.target.value) })}
-                    style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '14px', backgroundColor: '#ffffff' }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
-                <button type="button" className="btn-secondary" onClick={() => setShowAddParticipantModal(false)}>Cancel</button>
-                <button type="submit" className="btn-primary">Add Member to Trip</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {showAddParticipantModal && <InviteMemberDialog tripId={tripId}
+        onClose={() => setShowAddParticipantModal(false)}
+        onSent={() => { setInvitationRefresh(v => v + 1); }} />}
 
       {/* Early Departure Recalculation Modal */}
       {showDepartModal && selectedParticipantForDepart && (
@@ -2150,7 +2019,7 @@ const BookingsTab = ({
 };
 
 /* 4. PEOPLE TAB */
-const PeopleTab = ({ participants, trip, onAddParticipant, onDepartParticipant, onRefresh }) => {
+const PeopleTab = ({ participants, trip, isHost, myParticipant, onMemberAction, onAddParticipant, onDepartParticipant, onRefresh }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
@@ -2160,9 +2029,9 @@ const PeopleTab = ({ participants, trip, onAddParticipant, onDepartParticipant, 
             Manage attendance, cost multipliers (students/sponsors), and early departures.
           </p>
         </div>
-        <button className="btn-primary" onClick={onAddParticipant} style={{ fontSize: '12px' }}>
+        {isHost && <button className="btn-primary" onClick={onAddParticipant} style={{ fontSize: '12px' }}>
           <Plus size={15} /> Add Member
-        </button>
+        </button> }
       </div>
 
       <div className="table-responsive-wrapper" role="region" aria-label="Scrollable trip data table" tabIndex={0}>
@@ -2220,11 +2089,14 @@ const PeopleTab = ({ participants, trip, onAddParticipant, onDepartParticipant, 
                     )}
                   </td>
                   <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                    {p.status !== 'departed' && (
-                      <button className="btn-secondary" onClick={() => onDepartParticipant(p)} style={{ fontSize: '11px', padding: '4px 8px' }}>
-                        Depart Early
+                    {['active', 'confirmed'].includes(p.status) && String(p.user_id) !== String(trip.organizer_id?._id || trip.organizer_id) &&
+                      (isHost || String(p._id) === String(myParticipant?._id)) && (
+                      <button className="btn-secondary" onClick={() => onMemberAction(p, 'remove')} style={{ fontSize: 11 }}>
+                        {String(p._id) === String(myParticipant?._id) ? 'Leave Trip' : 'Remove'}
                       </button>
                     )}
+                    {isHost && ['active', 'confirmed'].includes(p.status) && p.user_id && String(p.user_id) !== String(trip.organizer_id?._id || trip.organizer_id) &&
+                      <button className="btn-secondary" onClick={() => onMemberAction(p, 'transfer')} style={{ fontSize: 11, marginLeft: 4 }}>Transfer Ownership</button>}
                   </td>
                 </tr>
               );
@@ -3390,19 +3262,21 @@ const AddExpenseWizardModal = ({ step, setStep, expenseForm, setExpenseForm, par
                 style={{ width: '100%', padding: '12px 14px', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '14px', backgroundColor: '#ffffff' }}
               >
                 <option value="EQUAL">Equally Among Selected Participants</option>
+                <option value="WEIGHTED">By Cost Multiplier</option>
                 <option value="PERCENTAGE">By Percentage</option>
                 <option value="CUSTOM">Custom Rupee Amounts</option>
               </select>
 
+              <SplitValueInputs form={expenseForm} setForm={setExpenseForm} participants={participants} />
               <div style={{ marginTop: '16px', padding: '14px', backgroundColor: '#f8fafc', borderRadius: '10px', fontSize: '13px', color: 'var(--color-charcoal)' }}>
                 {expenseForm.splitMethod === 'EQUAL' && (
                   <div>
                     <strong>Equal Split:</strong> ₹{Number(expenseForm.amount || 0).toFixed(2)} split across {expenseForm.selectedParticipantIds.length} members = <strong>₹{expenseForm.selectedParticipantIds.length > 0 ? (Number(expenseForm.amount || 0) / expenseForm.selectedParticipantIds.length).toFixed(2) : 0}</strong> each.
                   </div>
                 )}
-                {expenseForm.splitMethod !== 'EQUAL' && (
+                {expenseForm.splitMethod === 'WEIGHTED' && (
                   <div>
-                    Custom shares will be calculated automatically according to group settings.
+                    Shares are calculated using each selected member’s cost multiplier.
                   </div>
                 )}
               </div>
@@ -3510,7 +3384,8 @@ const EditExpenseModal = ({ expense, participants, itineraryBlocks = [], onSubmi
     category: expense.category || 'FOOD',
     amount: expense.amount !== undefined ? expense.amount : '',
     payerId: (expense.payerId?._id || expense.payerId) || (participants[0]?._id || ''),
-    splitMethod: expense.splitMethod || 'EQUAL',
+    splitMethod: expense.participants?.[0]?.shareType || 'EQUAL',
+    splitValues: Object.fromEntries((expense.participants || []).map(p => [String(p.memberId?._id || p.memberId), p.shareType === 'PERCENTAGE' ? p.customPercentage : p.share])),
     isSideQuest: !!expense.isSideQuest,
     sideQuestTitle: expense.sideQuestTitle || '',
     itineraryBlockId: expense.itineraryBlockId?._id || expense.itineraryBlockId || '',
@@ -3551,7 +3426,7 @@ const EditExpenseModal = ({ expense, participants, itineraryBlocks = [], onSubmi
         sideQuestTitle: form.sideQuestTitle.trim(),
         itineraryBlockId: form.itineraryBlockId || null,
         subgroupTag: form.subgroupTag || '',
-        participants: form.selectedParticipantIds.map(id => ({ memberId: id }))
+        participants: expenseSharePayload(form)
       });
     } catch (err) {
       alert(err.message || 'Error updating expense');
@@ -3724,6 +3599,13 @@ const EditExpenseModal = ({ expense, participants, itineraryBlocks = [], onSubmi
             </div>
           </div>
 
+          <label>Split method
+            <select value={form.splitMethod} onChange={e => setForm({ ...form, splitMethod: e.target.value, splitValues: {} })}>
+              <option value="EQUAL">Equal</option><option value="WEIGHTED">Multiplier</option>
+              <option value="CUSTOM">Exact amounts</option><option value="PERCENTAGE">Percentages</option>
+            </select>
+          </label>
+          <SplitValueInputs form={form} setForm={setForm} participants={participants} />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '12px' }}>
             <button type="button" className="btn-secondary" onClick={onClose} disabled={submitting}>Cancel</button>
             <button type="submit" className="btn-primary" disabled={submitting}>

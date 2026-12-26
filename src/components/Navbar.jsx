@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { NotificationLink } from './Notifications';
 import { Compass, LogOut, User as UserIcon, PlusCircle, Luggage, Menu, X } from 'lucide-react';
 
 export const Navbar = () => {
@@ -101,6 +102,7 @@ export const Navbar = () => {
         <div className="hide-mobile" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           {user ? (
             <>
+              <NotificationLink />
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -272,6 +274,7 @@ export const Navbar = () => {
 
             {/* Navigation Links */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {user && <Link to="/notifications" onClick={closeMenu} style={{ color: 'var(--color-paper-cream)' }}>Notifications</Link>}
               <Link
                 to="/"
                 onClick={closeMenu}

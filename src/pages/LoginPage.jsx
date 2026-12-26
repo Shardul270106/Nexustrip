@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ResponsiveGoogleLogin } from '../components/ResponsiveGoogleLogin';
 import { useAuth } from '../context/AuthContext';
+import { afterSignIn, invitationQuery } from '../services/invitationNavigation';
 import { Compass, KeyRound, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 
 export const LoginPage = () => {
@@ -19,7 +20,7 @@ export const LoginPage = () => {
     try {
       const res = await login(email, password);
       if (res.success) {
-        navigate('/trips');
+        navigate(afterSignIn());
       } else {
         setError(res.message || 'Login failed.');
       }
@@ -36,7 +37,7 @@ export const LoginPage = () => {
     try {
       const res = await loginWithGoogle(credentialResponse.credential);
       if (res.success) {
-        navigate('/trips');
+        navigate(afterSignIn());
       } else {
         setError(res.message || 'Google login failed.');
       }
@@ -203,7 +204,7 @@ export const LoginPage = () => {
         </div>
 
         <p style={{ textAlign: 'center', fontSize: '14px', color: '#555555', marginTop: '24px' }}>
-          New to TripLedger? <Link to="/register" style={{ color: 'var(--color-forest-ink)', fontWeight: 800, textDecoration: 'underline' }}>Create Account</Link>
+          New to TripLedger? <Link to={'/register' + invitationQuery()} style={{ color: 'var(--color-forest-ink)', fontWeight: 800, textDecoration: 'underline' }}>Create Account</Link>
         </p>
       </div>
     </div>

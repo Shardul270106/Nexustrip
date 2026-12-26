@@ -109,75 +109,13 @@ export const TripsPage = () => {
   const handleQuickSeedDemo = async () => {
     setSubmitting(true);
     try {
-      const res = await api.createTrip({
-        name: 'Thailand Ski & Beach Adventure 2026',
-        destination: 'Phuket & Chiang Mai, Thailand',
-        description: '7-day group trip exploring islands, street food, and mountain trails.',
-        start_date: new Date().toISOString().split('T')[0],
-        end_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        currency: 'INR',
-        budget: 4500,
-        cost_sharing_model: 'equal',
-        refund_policy: 'full'
-      });
-
+      const res = await api.createDemoTrip();
       if (res.success && res.trip) {
-        const tripId = res.trip._id;
-        // Add sample participants
-        await api.addParticipant(tripId, { name: 'Alice Walker', email: 'alice.walker@example.com', cost_tier: 'STANDARD', tier_multiplier: 1.0 });
-        await api.addParticipant(tripId, { name: 'Bob Miller', email: 'bob.miller@example.com', cost_tier: 'STUDENT', tier_multiplier: 0.8 });
-        await api.addParticipant(tripId, { name: 'Charlie Zhang', email: 'charlie.zhang@example.com', cost_tier: 'SPONSOR', tier_multiplier: 1.2 });
-
-        // Add sample bookings & expenses
-        await api.createBooking(tripId, {
-          description: 'Grand Beach Resort Villa (4 Nights)',
-          location: 'Phuket, Thailand',
-          type: 'accommodation',
-          vendor_name: 'Grand Beach Resort',
-          total_cost: 1600,
-          start_date: new Date().toISOString().split('T')[0],
-          end_date: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          quantity: 2
-        });
-
-        await api.createBooking(tripId, {
-          description: 'Private Island Catamaran Tour',
-          location: 'Phuket, Thailand',
-          type: 'activity',
-          vendor_name: 'Phuket Marine Excursions',
-          total_cost: 600,
-          start_date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          end_date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-        });
-
-        // Get participants
-        const partsRes = await api.getParticipants(tripId);
-        if (partsRes.participants && partsRes.participants.length > 0) {
-          const p1 = partsRes.participants[0]._id;
-          const p2 = partsRes.participants[1]?._id || p1;
-
-          await api.createExpense(tripId, {
-            description: 'Group Welcome Dinner & Drinks',
-            merchant: 'Tiki Beachfront Bistro',
-            category: 'FOOD',
-            amount: 320,
-            payerId: p1
-          });
-
-          await api.createExpense(tripId, {
-            description: 'Airport Shuttle & Taxi Fare',
-            merchant: 'Phuket Express Shuttle',
-            category: 'TRANSPORT',
-            amount: 140,
-            payerId: p2
-          });
-        }
-
         fetchTrips();
-        navigate(`/trip/${tripId}`);
+        navigate('/trip/' + res.trip._id);
       }
     } catch (err) {
-      console.error('Seed demo error:', err);
+      alert(err.message || 'Could not create the demo trip.');
     } finally {
       setSubmitting(false);
     }
@@ -203,7 +141,7 @@ export const TripsPage = () => {
               <Sparkles size={16} color="var(--color-forest-ink)" /> LOAD DEMO TRIP
             </button>
             <button className="btn-ghost-cream" onClick={() => setShowJoinModal(true)}>
-              <KeyRound size={16} color="var(--color-forest-ink)" /> JOIN WITH CODE
+              <KeyRound size={16} color="var(--color-forest-ink)" /> JOIN LEGACY TRIP
             </button>
             <button className="btn-meadow" onClick={() => setShowModal(true)}>
               <Plus size={18} /> CREATE NEW TRIP
@@ -261,7 +199,7 @@ export const TripsPage = () => {
             </div>
             <h3 style={{ fontSize: 'clamp(22px, 4vw, 28px)', color: 'var(--color-forest-ink)', marginBottom: '10px' }}>NO ACTIVE EXPEDITIONS YET</h3>
             <p style={{ color: '#555555', maxWidth: '500px', margin: '0 auto 24px auto', fontSize: '14px', lineHeight: 1.5 }}>
-              Create your first group trip, enter an invite code from your organizer, or load our pre-populated demo trip to experience transparent double-entry expense sharing and automated settlement.
+              Create your first group trip, open an invitation from your organizer, or load our pre-populated demo trip to experience transparent double-entry expense sharing and automated settlement.
             </p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
               <button className="btn-meadow" onClick={() => setShowModal(true)}>
@@ -373,7 +311,7 @@ export const TripsPage = () => {
                   </div>
 
                   {/* Shareable Invite Code */}
-                  {trip.inviteCode && (
+                  {trip.inviteCode && trip.invitationMode !== 'email' && (
                     <div style={{ marginBottom: '16px' }}>
                       <button
                         type="button"

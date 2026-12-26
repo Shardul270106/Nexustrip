@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ResponsiveGoogleLogin } from '../components/ResponsiveGoogleLogin';
 import { useAuth } from '../context/AuthContext';
+import { afterSignIn, invitationQuery } from '../services/invitationNavigation';
 import { Compass, User, Mail, KeyRound, ArrowRight } from 'lucide-react';
 
 export const RegisterPage = () => {
@@ -31,7 +32,9 @@ export const RegisterPage = () => {
     try {
       const res = await register(formData);
       if (res.success) {
-        if (res.joinedTripId) {
+        if (invitationQuery()) {
+          navigate(afterSignIn());
+        } else if (res.joinedTripId) {
           navigate(`/trip/${res.joinedTripId}`);
         } else {
           navigate('/trips');
@@ -52,7 +55,7 @@ export const RegisterPage = () => {
     try {
       const res = await loginWithGoogle(credentialResponse.credential);
       if (res.success) {
-        navigate('/trips');
+        navigate(afterSignIn());
       } else {
         setError(res.message || 'Google sign up failed.');
       }
@@ -198,7 +201,7 @@ export const RegisterPage = () => {
           </div>
 
           {/* Optional Trip Invite Code for Members */}
-          {formData.role === 'member' && (
+          {formData.role === 'member' && !invitationQuery() && (
             <div style={{ backgroundColor: '#f0fdf4', padding: '12px 14px', borderRadius: '10px', border: '1px solid #86efac' }}>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#166534', marginBottom: '6px' }}>
                 HAVE A TRIP INVITE CODE? (OPTIONAL)
@@ -361,7 +364,7 @@ export const RegisterPage = () => {
         </form>
 
         <p style={{ textAlign: 'center', fontSize: '14px', color: '#555555', marginTop: '24px' }}>
-          Already registered? <Link to="/login" style={{ color: 'var(--color-forest-ink)', fontWeight: 800, textDecoration: 'underline' }}>Sign In</Link>
+          Already registered? <Link to={'/login' + invitationQuery()} style={{ color: 'var(--color-forest-ink)', fontWeight: 800, textDecoration: 'underline' }}>Sign In</Link>
         </p>
       </div>
     </div>

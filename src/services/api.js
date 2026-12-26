@@ -21,6 +21,15 @@ const handleResponse = async (res) => {
 };
 
 export const api = {
+  getInvitations: (tripId) => fetch(`${API_BASE_URL}/trips/${tripId}/invitations`, { headers: getHeaders() }).then(handleResponse),
+  inviteMember: (tripId, data) => fetch(`${API_BASE_URL}/trips/${tripId}/invitations`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }).then(handleResponse),
+  invitationAction: (tripId, id, action) => fetch(`${API_BASE_URL}/trips/${tripId}/invitations/${id}/${action}`, { method: 'POST', headers: getHeaders() }).then(handleResponse),
+  getInvitation: (id) => fetch(`${API_BASE_URL}/invitations/${id}`, { headers: getHeaders() }).then(handleResponse),
+  respondToInvitation: (id, action) => fetch(`${API_BASE_URL}/invitations/${id}/${action}`, { method: 'POST', headers: getHeaders() }).then(handleResponse),
+  getNotifications: () => fetch(`${API_BASE_URL}/notifications`, { headers: getHeaders() }).then(handleResponse),
+  readNotification: (id) => fetch(`${API_BASE_URL}/notifications/${id}/read`, { method: 'POST', headers: getHeaders() }).then(handleResponse),
+  lateJoin: (tripId, id, action, expenses) => fetch(`${API_BASE_URL}/trips/${tripId}/invitations/${id}/previous-expenses/${action}`, { method: 'POST', headers: getHeaders(), body: JSON.stringify({ expenses }) }).then(handleResponse),
+  transferOwner: (tripId, participantId) => fetch(`${API_BASE_URL}/trips/${tripId}/invitations/transfer-owner`, { method: 'POST', headers: getHeaders(), body: JSON.stringify({ participantId }) }).then(handleResponse),
   // Auth
   register: (userData) => fetch(`${API_BASE_URL}/auth/register`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(userData) }).then(handleResponse),
   login: (credentials) => fetch(`${API_BASE_URL}/auth/login`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(credentials) }).then(handleResponse),
@@ -29,6 +38,7 @@ export const api = {
   getMembers: () => fetch(`${API_BASE_URL}/auth/members`, { headers: getHeaders() }).then(handleResponse),
 
   // Trips
+  createDemoTrip: () => fetch(`${API_BASE_URL}/trips/demo`, { method: 'POST', headers: getHeaders() }).then(handleResponse),
   getTrips: () => fetch(`${API_BASE_URL}/trips`, { headers: getHeaders() }).then(handleResponse),
   getTripById: (tripId) => fetch(`${API_BASE_URL}/trips/${tripId}`, { headers: getHeaders() }).then(handleResponse),
   getDestinationPhotos: (tripId, signal) => fetch(`${API_BASE_URL}/trips/${tripId}/destination-photos`, { headers: getHeaders(), signal }).then(handleResponse),

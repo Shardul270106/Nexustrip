@@ -7,6 +7,8 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { TripsPage } from './pages/TripsPage';
 import { TripWorkspace } from './pages/TripWorkspace';
+import { InvitationPage } from './pages/InvitationPage';
+import { NotificationsPage } from './components/Notifications';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -30,6 +32,8 @@ export const App = () => {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/invitations/:id" element={<InvitationPage />} />
+          <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
           <Route path="/trips" element={<ProtectedRoute><TripsPage /></ProtectedRoute>} />
           <Route path="/trip/:tripId" element={<ProtectedRoute><TripWorkspace /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
