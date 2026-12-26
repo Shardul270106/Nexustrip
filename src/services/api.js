@@ -31,6 +31,7 @@ export const api = {
   // Trips
   getTrips: () => fetch(`${API_BASE_URL}/trips`, { headers: getHeaders() }).then(handleResponse),
   getTripById: (tripId) => fetch(`${API_BASE_URL}/trips/${tripId}`, { headers: getHeaders() }).then(handleResponse),
+  getDestinationPhotos: (tripId, signal) => fetch(`${API_BASE_URL}/trips/${tripId}/destination-photos`, { headers: getHeaders(), signal }).then(handleResponse),
   createTrip: (tripData) => fetch(`${API_BASE_URL}/trips`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(tripData) }).then(handleResponse),
   joinTripByCode: (inviteCode) => fetch(`${API_BASE_URL}/trips/join`, { method: 'POST', headers: getHeaders(), body: JSON.stringify({ inviteCode }) }).then(handleResponse),
   updateTrip: (tripId, data) => fetch(`${API_BASE_URL}/trips/${tripId}`, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(data) }).then(handleResponse),

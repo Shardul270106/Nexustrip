@@ -5,6 +5,7 @@ import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { ItineraryTab } from '../components/ItineraryTab';
 import { DigitalTwinTab } from '../components/DigitalTwin/DigitalTwinTab';
+import { DestinationGallery } from '../components/DestinationGallery';
 import {
   LayoutDashboard, Receipt, CalendarCheck, Users, BookOpen, Scale, FileText, Settings,
   Plus, Upload, DollarSign, CheckCircle2, AlertTriangle, ArrowUpRight, ArrowDownLeft,
@@ -1403,6 +1404,7 @@ const DashboardTab = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <DestinationGallery tripId={trip._id} destination={trip.destination} />
       
       {/* Prominent Budget Warning Banner if Budget is Crossed */}
       {isOverBudget && (
