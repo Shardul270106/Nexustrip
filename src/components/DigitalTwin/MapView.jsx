@@ -233,7 +233,7 @@ export const MapView = ({
       </div>
 
       {/* Main Leaflet Map Container */}
-      <div style={{
+      <div className="map-frame" style={{
         borderRadius: '20px',
         overflow: 'hidden',
         border: '2px solid var(--color-sage-border)',

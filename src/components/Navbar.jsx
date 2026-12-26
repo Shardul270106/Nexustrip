@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Compass, LogOut, User as UserIcon, PlusCircle, Luggage, Menu, X } from 'lucide-react';
@@ -8,11 +8,26 @@ export const Navbar = () => {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = event => { if (event.key === 'Escape') setMobileMenuOpen(false); };
+    const handleResize = () => { if (window.innerWidth > 768) setMobileMenuOpen(false); };
+    window.addEventListener('keydown', handleKey);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [mobileMenuOpen]);
+
   const closeMenu = () => setMobileMenuOpen(false);
 
   return (
     <>
-      <nav style={{
+      <nav className="site-navbar" style={{
         backgroundColor: 'var(--color-forest-ink)',
         color: 'var(--color-paper-cream)',
         height: '68px',
@@ -161,7 +176,7 @@ export const Navbar = () => {
         <button
           className="show-mobile-only"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Toggle mobile menu"
+          aria-label="Toggle mobile menu" aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation"
           style={{
             background: 'rgba(243, 237, 228, 0.1)',
             border: '1px solid var(--color-sage-border)',
@@ -182,7 +197,7 @@ export const Navbar = () => {
 
       {/* Mobile Drawer Menu & Overlay */}
       {mobileMenuOpen && (
-        <div style={{
+        <div id="mobile-navigation" className="mobile-navigation" style={{
           position: 'fixed',
           top: '68px',
           left: 0,

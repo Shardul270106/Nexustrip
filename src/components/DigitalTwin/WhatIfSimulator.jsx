@@ -168,7 +168,7 @@ export const WhatIfSimulator = ({
           padding: '16px 20px',
           border: '1.5px solid #e2e8f0',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
           gap: '14px',
           alignItems: 'center'
         }}>
@@ -213,7 +213,7 @@ export const WhatIfSimulator = ({
           <div style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: 'var(--color-moss-gray)', marginBottom: '10px' }}>
             1-Click Scenario Presets:
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '10px' }}>
             {presets.map(p => (
               <button
                 key={p.id}
@@ -262,7 +262,7 @@ export const WhatIfSimulator = ({
       }}>
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
           gap: '24px'
         }}>
           {/* 1. Rainfall Slider */}
@@ -373,7 +373,7 @@ export const WhatIfSimulator = ({
         {/* Hazard Toggles */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
           gap: '16px'
         }}>
           {/* Flood Inundation Toggle */}

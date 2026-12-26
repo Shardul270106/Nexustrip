@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
+import { ResponsiveGoogleLogin } from '../components/ResponsiveGoogleLogin';
 import { useAuth } from '../context/AuthContext';
 import { Compass, User, Mail, KeyRound, ArrowRight } from 'lucide-react';
 
@@ -124,7 +124,7 @@ export const RegisterPage = () => {
         )}
 
         <div style={{ display: 'flex', justifyContent: 'center', width: '100%', maxWidth: '100%', overflow: 'hidden', marginBottom: '16px' }}>
-          <GoogleLogin
+          <ResponsiveGoogleLogin
             onSuccess={handleGoogleSuccess}
             onError={handleGoogleError}
             theme="outline"

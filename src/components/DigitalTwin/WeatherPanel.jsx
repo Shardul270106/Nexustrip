@@ -175,7 +175,7 @@ export const WeatherPanel = ({ weatherData, loading, onRefresh, locationName }) 
         {/* Big Temperature Hero & Real-Time Environment Metrics */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
           gap: '16px',
           alignItems: 'center',
           backgroundColor: '#f8fafc',
@@ -356,7 +356,7 @@ export const WeatherPanel = ({ weatherData, loading, onRefresh, locationName }) 
         {/* 6 Detailed Telemetry Metric Tiles */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',
           gap: '12px',
           marginTop: '16px'
         }}>
@@ -442,7 +442,7 @@ export const WeatherPanel = ({ weatherData, loading, onRefresh, locationName }) 
 
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',
             gap: '12px'
           }}>
             {forecast.map((day, idx) => {

@@ -188,7 +188,7 @@ export const TripsPage = () => {
       <div style={{ maxWidth: 'var(--page-max-width)', margin: '0 auto' }}>
         
         {/* Page Header */}
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '18px', marginBottom: '28px' }}>
+        <div className="trips-page-header" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '18px', marginBottom: '28px' }}>
           <div>
             <span className="eyebrow-label">01 / EXPEDITIONS & TRIP LEDGERS</span>
             <h1 className="deacon-display" style={{ fontSize: 'clamp(30px, 5vw, 64px)', color: 'var(--color-forest-ink)', marginTop: '6px' }}>
@@ -198,7 +198,7 @@ export const TripsPage = () => {
               Double-entry debits, mid-trip prorated balances, and zero-conflict settlements
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', width: 'auto' }}>
+          <div className="mobile-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', width: 'auto' }}>
             <button className="btn-ghost-cream" onClick={handleQuickSeedDemo} disabled={submitting}>
               <Sparkles size={16} color="var(--color-forest-ink)" /> LOAD DEMO TRIP
             </button>
@@ -213,7 +213,7 @@ export const TripsPage = () => {
 
         {/* Filter Tabs */}
         {!loading && trips.length > 0 && (
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
+          <div className="trip-filters" style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
             <button
               onClick={() => setTripFilter('ALL')}
               className={tripFilter === 'ALL' ? 'btn-primary' : 'btn-secondary'}

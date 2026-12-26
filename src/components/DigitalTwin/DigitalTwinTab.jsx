@@ -229,7 +229,7 @@ export const DigitalTwinTab = ({
         </div>
 
         {/* Digital Twin Sub-Navigation Bar */}
-        <div style={{
+        <div className="digital-tabs" style={{
           display: 'flex',
           gap: '8px',
           marginTop: '24px',
@@ -251,6 +251,7 @@ export const DigitalTwinTab = ({
             return (
               <button
                 key={tab.id}
+                aria-pressed={isActive}
                 onClick={() => setActiveSubView(tab.id)}
                 style={{
                   backgroundColor: isActive ? 'var(--color-meadow, #55dd4a)' : 'rgba(255,255,255,0.08)',

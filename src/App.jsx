@@ -23,9 +23,9 @@ const ProtectedRoute = ({ children }) => {
 
 export const App = () => {
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--color-paper-cream)' }}>
+    <div className="app-shell" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--color-paper-cream)' }}>
       <Navbar />
-      <div style={{ flex: 1 }}>
+      <div className="app-content" style={{ flex: 1, minWidth: 0 }}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />

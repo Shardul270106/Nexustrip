@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
+import { ResponsiveGoogleLogin } from '../components/ResponsiveGoogleLogin';
 import { useAuth } from '../context/AuthContext';
 import { Compass, KeyRound, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 
@@ -113,7 +113,7 @@ export const LoginPage = () => {
         )}
 
         <div style={{ display: 'flex', justifyContent: 'center', width: '100%', maxWidth: '100%', overflow: 'hidden', marginBottom: '16px' }}>
-          <GoogleLogin
+          <ResponsiveGoogleLogin
             onSuccess={handleGoogleSuccess}
             onError={handleGoogleError}
             theme="outline"
@@ -192,7 +192,7 @@ export const LoginPage = () => {
           <p style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-moss-gray)', marginBottom: '12px' }}>
             QUICK DEMO ACCESSIBILITY:
           </p>
-          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+          <div className="auth-demo-actions" style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
             <button type="button" className="btn-ghost-cream" onClick={() => handleDemoLogin('alex.organizer@tripledger.io')} style={{ fontSize: '12px', padding: '8px 14px' }}>
               ALEX (HOST)
             </button>

@@ -88,7 +88,7 @@ export const SocialSignals = ({
         {/* Sentiment Meter Grid */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
           gap: '20px',
           alignItems: 'center',
           backgroundColor: '#f8fafc',
@@ -206,7 +206,7 @@ export const SocialSignals = ({
             </span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '12px' }}>
             {emerging.map((item, idx) => {
               const isHigh = item.severity === 'high';
               return (

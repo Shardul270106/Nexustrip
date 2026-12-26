@@ -503,7 +503,7 @@ export const TripWorkspace = () => {
       <div style={{ maxWidth: 'var(--page-max-width)', margin: '0 auto' }}>
       
       {/* Workspace Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+      <div className="workspace-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
             <span className="eyebrow-label">EXPEDITION WORKSPACE</span>
@@ -559,7 +559,7 @@ export const TripWorkspace = () => {
         </div>
 
         {/* Quick Action Buttons */}
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', width: 'auto' }}>
+        <div className="mobile-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', width: 'auto' }}>
           <button className="btn-ghost-cream" onClick={() => setShowReceiptModal(true)}>
             <Sparkles size={16} color="var(--color-forest-ink)" /> AI RECEIPT OCR
           </button>
@@ -570,7 +570,7 @@ export const TripWorkspace = () => {
       </div>
 
       {/* Prominent Balance Banner */}
-      <div style={{
+      <div className="workspace-balance" style={{
         backgroundColor: netBalance > 0 ? '#eefbe9' : netBalance < 0 ? '#fee2e2' : '#f4ede2',
         border: `2px solid ${netBalance > 0 ? 'var(--color-meadow)' : netBalance < 0 ? '#fca5a5' : 'var(--color-sage-border)'}`,
         borderRadius: '20px',
@@ -602,9 +602,9 @@ export const TripWorkspace = () => {
           </div>
         </div>
 
-        <div style={{
+        <div className="workspace-balance-stats" style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',
           gap: '10px',
           width: '100%',
           maxWidth: '520px'
@@ -630,7 +630,7 @@ export const TripWorkspace = () => {
       </div>
 
       {/* Workspace Navigation Tabs */}
-      <div className="mobile-tabs-scroll">
+      <div className="mobile-tabs-scroll workspace-tabs" aria-label="Workspace sections">
         {[
           { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
           { id: 'digital-twin', label: 'Digital Twin', icon: Cpu, badge: 'AI' },
@@ -648,6 +648,7 @@ export const TripWorkspace = () => {
           return (
             <button
               key={tab.id}
+              aria-pressed={isActive}
               onClick={() => setActiveTab(tab.id)}
               style={{
                 display: 'flex',
@@ -1585,7 +1586,7 @@ const DashboardTab = ({
             </button>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '10px' }}>
             {itineraryData.itinerary.slice(0, 3).map(b => (
               <div key={b._id} style={{
                 padding: '12px 14px',
@@ -1912,7 +1913,7 @@ const ExpensesTab = ({
         </div>
       </div>
 
-      <div className="table-responsive-wrapper">
+      <div className="table-responsive-wrapper" role="region" aria-label="Scrollable trip data table" tabIndex={0}>
         <table style={{ width: '100%', minWidth: '600px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
             <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid var(--color-border)' }}>
@@ -2162,7 +2163,7 @@ const PeopleTab = ({ participants, trip, onAddParticipant, onDepartParticipant, 
         </button>
       </div>
 
-      <div className="table-responsive-wrapper">
+      <div className="table-responsive-wrapper" role="region" aria-label="Scrollable trip data table" tabIndex={0}>
         <table style={{ width: '100%', minWidth: '650px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
             <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid var(--color-border)' }}>
@@ -2264,7 +2265,7 @@ const LedgerTab = ({ tripId, participants }) => {
       </div>
 
       {subTab === 'ledger' ? (
-        <div className="table-responsive-wrapper">
+        <div className="table-responsive-wrapper" role="region" aria-label="Scrollable trip data table" tabIndex={0}>
           <table style={{ width: '100%', minWidth: '600px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid var(--color-border)' }}>
@@ -2295,7 +2296,7 @@ const LedgerTab = ({ tripId, participants }) => {
           </table>
         </div>
       ) : (
-        <div className="table-responsive-wrapper">
+        <div className="table-responsive-wrapper" role="region" aria-label="Scrollable trip data table" tabIndex={0}>
           <table style={{ width: '100%', minWidth: '500px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid var(--color-border)' }}>
@@ -2416,7 +2417,7 @@ const SettlementTab = ({ tripId, trip, participants, onRefresh }) => {
       {/* Net Balances Table */}
       <div className="card">
         <h4 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '16px', color: 'var(--color-forest-ink)' }}>Participant Net Position Summary</h4>
-        <div className="table-responsive-wrapper">
+        <div className="table-responsive-wrapper" role="region" aria-label="Scrollable trip data table" tabIndex={0}>
           <table style={{ width: '100%', minWidth: '550px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid var(--color-border)' }}>
