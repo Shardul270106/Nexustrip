@@ -45,20 +45,29 @@ export const DestinationGallery = ({ tripId, destination }) => {
       ) : photos.length > 0 ? (
         <div className={`destination-gallery-grid destination-gallery-count-${photos.length}`}>
           {photos.map((photo) => (
-            <figure className="destination-gallery-photo" key={photo.id}>
+            <div className="destination-gallery-photo" key={photo.id}>
               <img src={photo.src} alt={photo.description || `View of ${destination}`} loading="lazy"
                 onError={() => setPhotos(current => current.filter(item => item.id !== photo.id))} />
-              <figcaption>
-                <a href={photo.sourceUrl} target="_blank" rel="noreferrer">{photo.author || photo.source}</a>
-                {photo.author && <> · {photo.source}</>}
-                {photo.license && <> · {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a> : photo.license}</>}
-                {photo.source === 'Wikimedia Commons' && <> · cropped to fit</>}
-              </figcaption>
-            </figure>
+            </div>
           ))}
         </div>
       ) : (
         <div className="destination-gallery-empty"><ImageIcon size={20} /> No destination photos available yet.</div>
+      )}
+      {photos.length > 0 && (
+        <details className="destination-gallery-credits">
+          <summary>Photo credits</summary>
+          <ul>
+            {photos.map((photo, index) => (
+              <li key={photo.id}>
+                Photo {index + 1} · <a href={photo.sourceUrl} target="_blank" rel="noreferrer">{photo.author || photo.source}</a>
+                {photo.author && <> · {photo.source}</>}
+                {photo.license && <> · {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a> : photo.license}</>}
+                {photo.source === 'Wikimedia Commons' && <> · cropped to fit</>}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   );
