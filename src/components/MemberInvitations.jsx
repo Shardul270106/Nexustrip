@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../services/api';
 
 export const InviteMemberDialog = ({ tripId, onClose, onSent }) => {
@@ -26,6 +26,7 @@ export const InviteMemberDialog = ({ tripId, onClose, onSent }) => {
           <label>Email address<input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="member@example.com" /></label>
           <label>Cost multiplier<input type="number" min="0.01" step="0.01" required value={multiplier} onChange={e => setMultiplier(e.target.value)} /></label>
           <small>Default 1×. Invitations expire after 7 days.</small>
+          <small>When email delivery is unavailable, share the link from the Invitations list.</small>
           {error && <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
             <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
@@ -141,12 +142,29 @@ export const LateJoinDialog = ({ tripId, invitation, expenses, participants, onC
   );
 };
 
-export const InvitationList = ({ tripId, expenses, participants, refreshKey, onRefresh }) => {
+export const InvitationList = ({ tripId, tripName, expenses, participants, refreshKey, onRefresh }) => {
   const [invitations, setInvitations] = useState([]);
+  const [emailConfigured, setEmailConfigured] = useState(null);
+  const [shareId, setShareId] = useState(null);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [lateInvite, setLateInvite] = useState(null);
+  const refreshedInvites = useRef(new Set());
   const load = async () => {
-    try { setInvitations((await api.getInvitations(tripId)).invitations); setError(''); }
+    try {
+      const res = await api.getInvitations(tripId);
+      setInvitations(res.invitations);
+      setEmailConfigured(res.emailConfigured);
+      for (const invite of res.invitations) {
+        if (invite.status === 'accepted' && invite.participantId &&
+            !participants.some(p => memberId(p) === memberId(invite.participantId) && ['active', 'confirmed'].includes(p.status)) &&
+            !refreshedInvites.current.has(invite._id)) {
+          refreshedInvites.current.add(invite._id);
+          onRefresh();
+        }
+      }
+      setError('');
+    }
     catch (err) { setError(err.message); }
   };
   useEffect(() => {
@@ -158,8 +176,24 @@ export const InvitationList = ({ tripId, expenses, participants, refreshKey, onR
     try { await api.invitationAction(tripId, id, type); await load(); }
     catch (err) { setError(err.message); }
   };
+  const invitationLink = id => window.location.origin + '/invitations/' + encodeURIComponent(id);
+  const share = async id => {
+    setShareId(id);
+    setCopied(false);
+    try {
+      await navigator.clipboard.writeText(invitationLink(id));
+      setCopied(true);
+    } catch {
+      // The visible link can still be selected and copied manually.
+    }
+  };
+  const emailLink = invite => 'mailto:' + encodeURIComponent(invite.email) +
+    '?subject=' + encodeURIComponent('Invitation to ' + (tripName || 'your trip')) +
+    '&body=' + encodeURIComponent('You are invited to ' + (tripName || 'a trip') +
+      '. Open this link to accept or decline. Sign in with the invited email address.\n\n' + invitationLink(invite._id));
   return <section style={{ display: 'grid', gap: 10 }}>
     <h3>Invitations</h3>
+    {emailConfigured === false && <p role="status">Automatic email is unavailable. Copy a pending invitation link or open your email app to share it.</p>}
     {!invitations.length && <p>No invitations yet.</p>}
     {error && <p role="alert">{error}</p>}
     {invitations.map(invite => <div key={invite._id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: 12, border: '1px solid var(--color-border)', borderRadius: 10 }}>
@@ -167,9 +201,15 @@ export const InvitationList = ({ tripId, expenses, participants, refreshKey, onR
         {invite.status === 'pending' && <small>Email · {invite.emailDelivery || 'queued'}{invite.emailDelivery === 'delayed' ? ' (retrying)' : ''}</small>}
       </div>
       {invite.status === 'pending' && <>
-        <button className="btn-secondary" onClick={() => action(invite._id, 'resend')}>Resend</button>
+        <button className="btn-secondary" onClick={() => share(invite._id)}>Copy Link</button>
+        {emailConfigured ? <button className="btn-secondary" onClick={() => action(invite._id, 'resend')}>Resend Email</button>
+          : <a className="btn-secondary" href={emailLink(invite)}>Open Email App</a>}
         <button className="btn-secondary" onClick={() => action(invite._id, 'cancel')}>Cancel</button>
       </>}
+      {shareId === invite._id && invite.status === 'pending' && <div style={{ flexBasis: '100%' }}>
+        <small>{copied ? 'Link copied.' : 'Select and copy this link.'}</small>
+        <input aria-label="Invitation link" readOnly value={invitationLink(invite._id)} onFocus={e => e.target.select()} style={{ width: '100%' }} />
+      </div>}
       {invite.status === 'accepted' && invite.participantId && participants.some(p => memberId(p) === memberId(invite.participantId) && ['active', 'confirmed'].includes(p.status)) &&
         <button className="btn-secondary" onClick={() => setLateInvite(invite)}>Include in Previous Expenses</button>}
     </div>)}

@@ -183,16 +183,6 @@ export const TripWorkspace = () => {
     if (new URLSearchParams(location.search).get('tab') === 'people') setActiveTab('people');
   }, [location.search]);
 
-  useEffect(() => {
-    if (activeTab !== 'people') return;
-    let current = true;
-    const refresh = () => api.getTripById(tripId).then(res => {
-      if (current && res.success) setTripData(res);
-    }).catch(() => {});
-    const timer = setInterval(refresh, 30000);
-    return () => { current = false; clearInterval(timer); };
-  }, [activeTab, tripId]);
-
   // Only load recommendations when user views the dashboard tab and it's not already in memory
   useEffect(() => {
     if (activeTab === 'dashboard' && !recommendationsData) {
@@ -800,7 +790,7 @@ export const TripWorkspace = () => {
           onRefresh={loadTripData}
         />
       )}
-      {activeTab === 'people' && isHost && <InvitationList tripId={tripId} expenses={expenses} participants={participants} refreshKey={invitationRefresh} onRefresh={loadTripData} />}
+      {activeTab === 'people' && isHost && <InvitationList tripId={tripId} tripName={trip.name} expenses={expenses} participants={participants} refreshKey={invitationRefresh} onRefresh={loadTripData} />}
 
       {/* 5. LEDGER TAB */}
       {activeTab === 'ledger' && (
