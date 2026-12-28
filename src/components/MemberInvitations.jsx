@@ -172,6 +172,11 @@ export const InvitationList = ({ tripId, tripName, expenses, participants, refre
     const timer = setInterval(load, 30000);
     return () => clearInterval(timer);
   }, [tripId, refreshKey]);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => { setCopied(false); setShareId(null); }, 3000);
+    return () => clearTimeout(timer);
+  }, [copied, shareId]);
   const action = async (id, type) => {
     try { await api.invitationAction(tripId, id, type); await load(); }
     catch (err) { setError(err.message); }
@@ -191,28 +196,33 @@ export const InvitationList = ({ tripId, tripName, expenses, participants, refre
     '?subject=' + encodeURIComponent('Invitation to ' + (tripName || 'your trip')) +
     '&body=' + encodeURIComponent('You are invited to ' + (tripName || 'a trip') +
       '. Open this link to accept or decline. Sign in with the invited email address.\n\n' + invitationLink(invite._id));
-  return <section style={{ display: 'grid', gap: 10 }}>
-    <h3>Invitations</h3>
-    {emailConfigured === false && <p role="status">Automatic email is unavailable. Copy a pending invitation link or open your email app to share it.</p>}
-    {!invitations.length && <p>No invitations yet.</p>}
-    {error && <p role="alert">{error}</p>}
-    {invitations.map(invite => <div key={invite._id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: 12, border: '1px solid var(--color-border)', borderRadius: 10 }}>
-      <div style={{ flex: 1 }}><strong>{invite.email}</strong><div>{invite.status} · expires {new Date(invite.expiresAt).toLocaleDateString()}</div>
-        {invite.status === 'pending' && <small>Email · {invite.emailDelivery || 'queued'}{invite.emailDelivery === 'delayed' ? ' (retrying)' : ''}</small>}
+  return <section className="invitation-list" aria-labelledby="invitation-list-title">
+    <div className="invitation-list-heading"><h3 id="invitation-list-title">Invitations</h3><span>{invitations.length} total</span></div>
+    {emailConfigured === false && invitations.some(i => i.status === 'pending') && <p className="invitation-notice" role="status">Automatic email is unavailable. Share a pending invitation using the link or your email app.</p>}
+    {!invitations.length && <p className="invitation-empty">No invitations yet.</p>}
+    {error && <p className="invitation-notice" role="alert">{error}</p>}
+    {invitations.map(invite => <article key={invite._id} className="invitation-card">
+      <div className="invitation-card-main">
+        <div className="invitation-details">
+          <div className="invitation-identity"><strong>{invite.email}</strong><span className="invitation-badge" data-status={invite.status}>{invite.status}</span></div>
+          <p>{invite.status === 'pending' ? 'Expires ' : 'Expiry date · '}{new Date(invite.expiresAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+          {invite.status === 'pending' && emailConfigured && <small>Email · {invite.emailDelivery || 'queued'}{invite.emailDelivery === 'delayed' ? ' (retrying)' : ''}</small>}
+        </div>
+        {invite.status === 'pending' && <div className="invitation-actions">
+          <button className="btn-secondary" onClick={() => share(invite._id)}>{shareId === invite._id && copied ? 'Copied' : 'Copy Link'}</button>
+          {emailConfigured ? <button className="btn-secondary" onClick={() => action(invite._id, 'resend')}>Resend Email</button>
+            : <a className="btn-secondary" href={emailLink(invite)}>Open Email App</a>}
+          <button className="invitation-cancel" onClick={() => action(invite._id, 'cancel')}>Cancel</button>
+        </div>}
       </div>
-      {invite.status === 'pending' && <>
-        <button className="btn-secondary" onClick={() => share(invite._id)}>Copy Link</button>
-        {emailConfigured ? <button className="btn-secondary" onClick={() => action(invite._id, 'resend')}>Resend Email</button>
-          : <a className="btn-secondary" href={emailLink(invite)}>Open Email App</a>}
-        <button className="btn-secondary" onClick={() => action(invite._id, 'cancel')}>Cancel</button>
-      </>}
-      {shareId === invite._id && invite.status === 'pending' && <div style={{ flexBasis: '100%' }}>
-        <small>{copied ? 'Link copied.' : 'Select and copy this link.'}</small>
-        <input aria-label="Invitation link" readOnly value={invitationLink(invite._id)} onFocus={e => e.target.select()} style={{ width: '100%' }} />
-      </div>}
+      {shareId === invite._id && invite.status === 'pending' && (copied
+        ? <span className="sr-only" role="status">Invitation link copied.</span>
+        : <div className="invitation-share"><label htmlFor={'share-' + invite._id}>Select and copy this link</label>
+          <input id={'share-' + invite._id} readOnly value={invitationLink(invite._id)} onFocus={e => e.target.select()} />
+        </div>)}
       {invite.status === 'accepted' && invite.participantId && participants.some(p => memberId(p) === memberId(invite.participantId) && ['active', 'confirmed'].includes(p.status)) &&
         <button className="btn-secondary" onClick={() => setLateInvite(invite)}>Include in Previous Expenses</button>}
-    </div>)}
+    </article>)}
     {lateInvite && <LateJoinDialog tripId={tripId} invitation={lateInvite} expenses={expenses} participants={participants}
       onClose={() => setLateInvite(null)} onApplied={onRefresh} />}
   </section>;

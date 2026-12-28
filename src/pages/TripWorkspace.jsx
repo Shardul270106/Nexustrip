@@ -818,7 +818,7 @@ export const TripWorkspace = () => {
       )}
 
       {/* FLOATING CALCULATE FUNDING / LEDGER STATUS CHIP */}
-      <div className="floating-chip">
+      {activeTab !== 'people' && <div className="floating-chip">
         <div style={{
           width: '28px',
           height: '28px',
@@ -836,7 +836,7 @@ export const TripWorkspace = () => {
           <span style={{ fontWeight: 700, display: 'block', fontSize: '12px' }}>CALCULATE FUNDING</span>
           <span style={{ fontSize: '11px', color: 'var(--color-moss-gray)' }}>{participants.length} Active Travelers • Balanced Ledger</span>
         </div>
-      </div>
+      </div>}
 
       </div>
 
