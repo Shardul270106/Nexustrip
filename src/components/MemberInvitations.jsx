@@ -149,6 +149,7 @@ export const InvitationList = ({ tripId, tripName, expenses, participants, refre
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [lateInvite, setLateInvite] = useState(null);
+  const [dismissingId, setDismissingId] = useState(null);
   const refreshedInvites = useRef(new Set());
   const load = async () => {
     try {
@@ -181,6 +182,15 @@ export const InvitationList = ({ tripId, tripName, expenses, participants, refre
     try { await api.invitationAction(tripId, id, type); await load(); }
     catch (err) { setError(err.message); }
   };
+  const dismiss = async id => {
+    setDismissingId(id);
+    try {
+      await api.invitationAction(tripId, id, 'dismiss');
+      setInvitations(current => current.filter(invite => invite._id !== id));
+      setError('');
+    } catch (err) { setError(err.message); }
+    finally { setDismissingId(null); }
+  };
   const invitationLink = id => window.location.origin + '/invitations/' + encodeURIComponent(id);
   const share = async id => {
     setShareId(id);
@@ -202,6 +212,9 @@ export const InvitationList = ({ tripId, tripName, expenses, participants, refre
     {!invitations.length && <p className="invitation-empty">No invitations yet.</p>}
     {error && <p className="invitation-notice" role="alert">{error}</p>}
     {invitations.map(invite => <article key={invite._id} className="invitation-card">
+      {invite.status === 'cancelled' && <button type="button" className="invitation-dismiss"
+        aria-label={'Remove cancelled invitation for ' + invite.email} title="Remove from list"
+        disabled={dismissingId === invite._id} onClick={() => dismiss(invite._id)}>×</button>}
       <div className="invitation-card-main">
         <div className="invitation-details">
           <div className="invitation-identity"><strong>{invite.email}</strong><span className="invitation-badge" data-status={invite.status}>{invite.status}</span></div>

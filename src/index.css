@@ -1510,6 +1510,7 @@ img {
 }
 
 .invitation-card {
+  position: relative;
   min-width: 0;
   border: 1px solid #d9ded4;
   background: #fffefa;
@@ -1517,6 +1518,27 @@ img {
   padding: 16px 18px;
   box-shadow: 0 2px 8px rgba(18, 35, 21, 0.04);
 }
+
+.invitation-card:has(.invitation-dismiss) { padding-right: 54px; }
+.invitation-list .invitation-dismiss {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #d9ded4;
+  border-radius: 50%;
+  background: #f4f3ee;
+  color: #59645b;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.invitation-list .invitation-dismiss:hover { background: #fbece8; color: #8b3831; }
+.invitation-list .invitation-dismiss:disabled { opacity: 0.6; cursor: wait; }
 
 .invitation-card-main {
   display: flex;
