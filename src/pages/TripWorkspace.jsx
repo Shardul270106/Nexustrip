@@ -5,6 +5,8 @@ import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { ItineraryTab } from '../components/ItineraryTab';
 import { DigitalTwinTab } from '../components/DigitalTwin/DigitalTwinTab';
+import { TripAssistant } from '../components/TripAssistant';
+import { GroupPlanning } from '../components/GroupPlanning';
 import { DestinationGallery } from '../components/DestinationGallery';
 import { InviteMemberDialog, InvitationList } from '../components/MemberInvitations';
 import { SplitValueInputs, expenseSharePayload } from '../components/ExpenseSplitInputs';
@@ -21,7 +23,10 @@ export const TripWorkspace = () => {
   const location = useLocation();
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get('tab') === 'people' ? 'people' : 'dashboard');
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    return ['people', 'group', 'assistant'].includes(tab) ? tab : 'dashboard';
+  });
   const [loading, setLoading] = useState(true);
   const [tripData, setTripData] = useState(null);
   const [copiedInvite, setCopiedInvite] = useState(false);
@@ -180,7 +185,8 @@ export const TripWorkspace = () => {
   }, [tripId]);
 
   useEffect(() => {
-    if (new URLSearchParams(location.search).get('tab') === 'people') setActiveTab('people');
+    const tab = new URLSearchParams(location.search).get('tab');
+    if (['people', 'group', 'assistant'].includes(tab)) setActiveTab(tab);
   }, [location.search]);
 
   // Only load recommendations when user views the dashboard tab and it's not already in memory
@@ -637,6 +643,8 @@ export const TripWorkspace = () => {
         {[
           { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
           { id: 'digital-twin', label: 'Digital Twin', icon: Cpu, badge: 'AI' },
+          ...(tripData.assistantEnabled ? [{ id: 'assistant', label: 'Trip Assistant', icon: Sparkles }] : []),
+          ...(tripData.groupPlanningEnabled ? [{ id: 'group', label: 'Group Planning', icon: Users }] : []),
           { id: 'itinerary', label: `Itinerary (${itineraryData?.itinerary?.length || tripData?.itineraryBlocks?.length || 0})`, icon: Compass },
           { id: 'expenses', label: `Expenses (${expenses.length})`, icon: Receipt },
           { id: 'bookings', label: `Bookings (${bookings.length})`, icon: CalendarCheck },
@@ -735,6 +743,13 @@ export const TripWorkspace = () => {
       )}
 
       {/* 3. ITINERARY TAB */}
+      {activeTab === 'assistant' && tripData.assistantEnabled && <TripAssistant
+        tripId={tripId} trip={trip} participants={activeParticipants} myParticipant={myParticipant}
+        isHost={isHost} documentImportEnabled={tripData.documentImportEnabled} onRefresh={loadTripData}
+      />}
+      {activeTab === 'group' && tripData.groupPlanningEnabled && <GroupPlanning
+        tripId={tripId} trip={trip} isHost={isHost} userId={user?._id || user?.id || user?.userId} onRefresh={loadTripData}
+      />}
       {activeTab === 'itinerary' && (
         <ItineraryTab
           trip={trip}

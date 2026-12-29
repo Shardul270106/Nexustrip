@@ -21,6 +21,29 @@ const handleResponse = async (res) => {
 };
 
 export const api = {
+  getCoordination: (tripId) => fetch(`${API_BASE_URL}/trips/${tripId}/coordination`, { headers: getHeaders() }).then(handleResponse),
+  sendGroupMessage: (tripId, text) => fetch(`${API_BASE_URL}/trips/${tripId}/coordination/messages`, {
+    method: 'POST', headers: getHeaders(), body: JSON.stringify({ text })
+  }).then(handleResponse),
+  createTripPoll: (tripId, payload) => fetch(`${API_BASE_URL}/trips/${tripId}/coordination/polls`, {
+    method: 'POST', headers: getHeaders(), body: JSON.stringify(payload)
+  }).then(handleResponse),
+  pollAction: (tripId, pollId, action, payload) => fetch(`${API_BASE_URL}/trips/${tripId}/coordination/polls/${pollId}/${action}`, {
+    method: 'POST', headers: getHeaders(), body: JSON.stringify(payload)
+  }).then(handleResponse),
+  uploadTripDocument: (tripId, formData) => fetch(`${API_BASE_URL}/trips/${tripId}/documents`, {
+    method: 'POST', headers: getHeaders(true), body: formData
+  }).then(handleResponse),
+  createAssistantDraft: (tripId, type, payload) => fetch(`${API_BASE_URL}/trips/${tripId}/action-drafts`, {
+    method: 'POST', headers: getHeaders(), body: JSON.stringify({ type, payload })
+  }).then(handleResponse),
+  resolveAssistantDraft: (tripId, id, operation) => fetch(`${API_BASE_URL}/trips/${tripId}/action-drafts/${id}/${operation}`, {
+    method: 'POST', headers: getHeaders()
+  }).then(handleResponse),
+  getAssistantMessages: (tripId) => fetch(`${API_BASE_URL}/trips/${tripId}/assistant/messages`, { headers: getHeaders() }).then(handleResponse),
+  askTripAssistant: (tripId, message) => fetch(`${API_BASE_URL}/trips/${tripId}/assistant/messages`, {
+    method: 'POST', headers: getHeaders(), body: JSON.stringify({ message })
+  }).then(handleResponse),
   getInvitations: (tripId) => fetch(`${API_BASE_URL}/trips/${tripId}/invitations`, { headers: getHeaders() }).then(handleResponse),
   inviteMember: (tripId, data) => fetch(`${API_BASE_URL}/trips/${tripId}/invitations`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }).then(handleResponse),
   invitationAction: (tripId, id, action) => fetch(`${API_BASE_URL}/trips/${tripId}/invitations/${id}/${action}`, { method: 'POST', headers: getHeaders() }).then(handleResponse),
