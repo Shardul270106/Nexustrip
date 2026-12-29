@@ -24,10 +24,11 @@ export const DocumentImportPanel = forwardRef(function DocumentImportPanel({ tri
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [fileName, setFileName] = useState('');
+  const [extractionMethod, setExtractionMethod] = useState('');
 
   const reset = () => {
     setKind(''); setDocumentId(''); setExpense(null); setItems([]); setDraft(null);
-    setWarnings([]); setFileName(''); setSelectedPeople([]); setBookingPayer('');
+    setWarnings([]); setFileName(''); setExtractionMethod(''); setSelectedPeople([]); setBookingPayer('');
   };
   const upload = async (file, type) => {
     if (!file) return;
@@ -38,6 +39,7 @@ export const DocumentImportPanel = forwardRef(function DocumentImportPanel({ tri
       if (embedded) data.append('shareToGroup', 'true');
       const result = await api.uploadTripDocument(tripId, data);
       setKind(type); setDocumentId(result.documentId); setFileName(file.name);
+      setExtractionMethod(result.extractedData?.method || '');
       setWarnings(result.warnings || []);
       setSelectedPeople(participants.map(person => person._id));
       if (type === 'receipt') {
@@ -110,7 +112,11 @@ export const DocumentImportPanel = forwardRef(function DocumentImportPanel({ tri
     {embedded && error && !kind && !busy && <button type="button" className="chat-secondary" onClick={() => { reset(); setError(''); onDiscard?.(); }}>Close</button>}
     {notice && <p role="status" style={{ color: '#166534' }}>{notice}</p>}
     {kind && <p style={{ fontSize: 12, color: 'var(--color-muted)' }}>{fileName}</p>}
+    {kind && extractionMethod.startsWith('apinex-') && <p style={{ fontSize: 12, color: 'var(--color-muted)' }}>Extracted with APInex · Review before saving</p>}
     {kind && !draft && <form onSubmit={preview} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
+      {warnings.map((warning, index) => <p key={index} style={{ color: '#92400e', fontSize: 12 }}>
+        {warning.index != null ? `Entry ${warning.index + 1}: ` : ''}{warning.message}
+      </p>)}
       {kind === 'receipt' && expense && <>
         <strong>Review bill details</strong>
         <div style={grid}>
@@ -131,7 +137,6 @@ export const DocumentImportPanel = forwardRef(function DocumentImportPanel({ tri
       </>}
       {kind === 'itinerary' && <>
         <strong>Review extracted entries</strong>
-        {warnings.map((warning, index) => <p key={index} style={{ color: '#92400e', fontSize: 12 }}>Entry {warning.index + 1}: {warning.message}</p>)}
         {items.map((item, index) => <fieldset key={index} style={{ border: '1px solid var(--color-border)', borderRadius: 10, padding: 12 }}>
           <legend><label style={{ fontSize: 12 }}><input type="checkbox" checked={item.selected} onChange={e => updateItem(index, 'selected', e.target.checked)} /> Entry {index + 1}</label></legend>
           <div style={grid}>
