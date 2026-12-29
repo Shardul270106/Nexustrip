@@ -34,9 +34,15 @@ export const api = {
   uploadTripDocument: (tripId, formData) => fetch(`${API_BASE_URL}/trips/${tripId}/documents`, {
     method: 'POST', headers: getHeaders(true), body: formData
   }).then(handleResponse),
-  createAssistantDraft: (tripId, type, payload) => fetch(`${API_BASE_URL}/trips/${tripId}/action-drafts`, {
-    method: 'POST', headers: getHeaders(), body: JSON.stringify({ type, payload })
+  createAssistantDraft: (tripId, type, payload, shareToGroup = false) => fetch(`${API_BASE_URL}/trips/${tripId}/action-drafts`, {
+    method: 'POST', headers: getHeaders(), body: JSON.stringify({ type, payload, shareToGroup })
   }).then(handleResponse),
+  askSharedAssistant: (tripId, message) => fetch(`${API_BASE_URL}/trips/${tripId}/coordination/assistant`, {
+    method: 'POST', headers: getHeaders(), body: JSON.stringify({ message })
+  }).then(handleResponse),
+  getSharedTripFile: (tripId, documentId) => fetch(`${API_BASE_URL}/trips/${tripId}/documents/${documentId}/file`, {
+    headers: getHeaders()
+  }).then(async res => { if (!res.ok) throw new Error('Unable to download the shared file.'); return res.blob(); }),
   resolveAssistantDraft: (tripId, id, operation) => fetch(`${API_BASE_URL}/trips/${tripId}/action-drafts/${id}/${operation}`, {
     method: 'POST', headers: getHeaders()
   }).then(handleResponse),

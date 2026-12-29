@@ -189,6 +189,10 @@ export const TripWorkspace = () => {
     if (['people', 'group', 'assistant'].includes(tab)) setActiveTab(tab);
   }, [location.search]);
 
+  useEffect(() => {
+    if (tripData?.assistantEnabled && activeTab === 'group') setActiveTab('assistant');
+  }, [tripData?.assistantEnabled, activeTab]);
+
   // Only load recommendations when user views the dashboard tab and it's not already in memory
   useEffect(() => {
     if (activeTab === 'dashboard' && !recommendationsData) {
@@ -644,7 +648,7 @@ export const TripWorkspace = () => {
           { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
           { id: 'digital-twin', label: 'Digital Twin', icon: Cpu, badge: 'AI' },
           ...(tripData.assistantEnabled ? [{ id: 'assistant', label: 'Trip Assistant', icon: Sparkles }] : []),
-          ...(tripData.groupPlanningEnabled ? [{ id: 'group', label: 'Group Planning', icon: Users }] : []),
+          ...(tripData.groupPlanningEnabled && !tripData.assistantEnabled ? [{ id: 'group', label: 'Group Planning', icon: Users }] : []),
           { id: 'itinerary', label: `Itinerary (${itineraryData?.itinerary?.length || tripData?.itineraryBlocks?.length || 0})`, icon: Compass },
           { id: 'expenses', label: `Expenses (${expenses.length})`, icon: Receipt },
           { id: 'bookings', label: `Bookings (${bookings.length})`, icon: CalendarCheck },
@@ -745,7 +749,9 @@ export const TripWorkspace = () => {
       {/* 3. ITINERARY TAB */}
       {activeTab === 'assistant' && tripData.assistantEnabled && <TripAssistant
         tripId={tripId} trip={trip} participants={activeParticipants} myParticipant={myParticipant}
-        isHost={isHost} documentImportEnabled={tripData.documentImportEnabled} onRefresh={loadTripData}
+        isHost={isHost} documentImportEnabled={tripData.documentImportEnabled} groupPlanningEnabled={tripData.groupPlanningEnabled}
+        itineraryBlocks={tripData.itineraryBlocks || []} bookings={bookings} expenses={expenses}
+        userId={user?._id || user?.id || user?.userId} onRefresh={loadTripData}
       />}
       {activeTab === 'group' && tripData.groupPlanningEnabled && <GroupPlanning
         tripId={tripId} trip={trip} isHost={isHost} userId={user?._id || user?.id || user?.userId} onRefresh={loadTripData}

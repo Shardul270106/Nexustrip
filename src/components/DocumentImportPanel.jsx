@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { forwardRef, useImperativeHandle, useState } from 'react';
 import { FileText, Receipt, Upload } from 'lucide-react';
 import { api } from '../services/api';
 
@@ -11,7 +11,7 @@ const field = { width: '100%', padding: '9px 10px', border: '1px solid var(--col
 const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 10 };
 const label = { display: 'grid', gap: 4, fontSize: 12, fontWeight: 700 };
 
-export const DocumentImportPanel = ({ tripId, trip, participants = [], myParticipant, isHost, onRefresh }) => {
+export const DocumentImportPanel = forwardRef(function DocumentImportPanel({ tripId, trip, participants = [], myParticipant, isHost, onRefresh, embedded = false, onComplete, onDiscard }, ref) {
   const [kind, setKind] = useState('');
   const [documentId, setDocumentId] = useState('');
   const [expense, setExpense] = useState(null);
@@ -35,6 +35,7 @@ export const DocumentImportPanel = ({ tripId, trip, participants = [], myPartici
     try {
       const data = new FormData();
       data.append('kind', type); data.append('file', file);
+      if (embedded) data.append('shareToGroup', 'true');
       const result = await api.uploadTripDocument(tripId, data);
       setKind(type); setDocumentId(result.documentId); setFileName(file.name);
       setWarnings(result.warnings || []);
@@ -53,6 +54,7 @@ export const DocumentImportPanel = ({ tripId, trip, participants = [], myPartici
     } catch (err) { setError(err.message || 'Unable to read the document.'); }
     finally { setBusy(false); }
   };
+  useImperativeHandle(ref, () => ({ upload }));
   const updateExpense = (key, value) => setExpense(previous => ({ ...previous, [key]: value }));
   const updateItem = (index, key, value) => setItems(previous => previous.map((item, i) => i === index ? { ...item, [key]: value } : item));
   const togglePerson = id => setSelectedPeople(previous => previous.includes(id) ? previous.filter(x => x !== id) : [...previous, id]);
@@ -64,7 +66,7 @@ export const DocumentImportPanel = ({ tripId, trip, participants = [], myPartici
       const payload = kind === 'receipt'
         ? { ...expense, documentId, amount: Number(expense.amount), participants: selectedPeople.map(memberId => ({ memberId })) }
         : { documentId, items: items.filter(item => item.selected), participantIds: selectedPeople, paidBy: bookingPayer || null };
-      const result = await api.createAssistantDraft(tripId, kind === 'receipt' ? 'expense.create' : 'document.import', payload);
+      const result = await api.createAssistantDraft(tripId, kind === 'receipt' ? 'expense.create' : 'document.import', payload, embedded);
       setDraft(result.draft); setWarnings(result.warnings || []);
     } catch (err) { setError(err.message || 'Check the preview details.'); }
     finally { setBusy(false); }
@@ -77,6 +79,7 @@ export const DocumentImportPanel = ({ tripId, trip, participants = [], myPartici
       if (operation === 'confirm') {
         reset(); setNotice(kind === 'receipt' ? 'Expense saved.' : 'Itinerary and bookings imported.');
         onRefresh?.();
+        onComplete?.();
       }
     } catch (err) { setError(err.message || 'Unable to resolve the draft.'); }
     finally { setBusy(false); }
@@ -91,10 +94,10 @@ export const DocumentImportPanel = ({ tripId, trip, participants = [], myPartici
     </div>
   </fieldset>;
 
-  return <section style={{ background: '#fffdf8', border: '1px solid var(--color-border)', borderRadius: 16, padding: 'clamp(16px, 3vw, 24px)' }}>
-    <h3 style={{ margin: '0 0 8px' }}><Upload size={17} /> Attach a document</h3>
-    <p style={{ color: 'var(--color-muted)', fontSize: 13 }}>Attach a bill to draft an expense, or an itinerary PDF to preview its entries.</p>
-    {!draft && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+  return <section className={embedded ? 'trip-import-inline' : ''} style={{ background: '#fffdf8', border: '1px solid var(--color-border)', borderRadius: 16, padding: 'clamp(16px, 3vw, 24px)' }}>
+    {!embedded && <><h3 style={{ margin: '0 0 8px' }}><Upload size={17} /> Attach a document</h3>
+    <p style={{ color: 'var(--color-muted)', fontSize: 13 }}>Attach a bill to draft an expense, or an itinerary PDF to preview its entries.</p></>}
+    {!embedded && !draft && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
       <label className="btn-secondary" style={{ cursor: 'pointer' }}><Receipt size={15} /> Attach bill
         <input hidden type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={busy} onChange={e => { upload(e.target.files?.[0], 'receipt'); e.target.value = ''; }} />
       </label>
@@ -104,6 +107,7 @@ export const DocumentImportPanel = ({ tripId, trip, participants = [], myPartici
     </div>}
     {busy && <p role="status">Processing document...</p>}
     {error && <p role="alert" style={{ color: '#a12626' }}>{error}</p>}
+    {embedded && error && !kind && !busy && <button type="button" className="chat-secondary" onClick={() => { reset(); setError(''); onDiscard?.(); }}>Close</button>}
     {notice && <p role="status" style={{ color: '#166534' }}>{notice}</p>}
     {kind && <p style={{ fontSize: 12, color: 'var(--color-muted)' }}>{fileName}</p>}
     {kind && !draft && <form onSubmit={preview} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
@@ -167,19 +171,24 @@ export const DocumentImportPanel = ({ tripId, trip, participants = [], myPartici
       </>}
       <div style={{ display: 'flex', gap: 8 }}>
         <button type="submit" className="btn-primary" disabled={busy}>Review final preview</button>
-        <button type="button" className="btn-secondary" onClick={reset} disabled={busy}>Discard</button>
+        <button type="button" className="btn-secondary" onClick={() => { reset(); onDiscard?.(); }} disabled={busy}>Discard</button>
       </div>
     </form>}
     {draft && <div style={{ marginTop: 12, padding: 12, border: '1px solid var(--color-border)', borderRadius: 10 }}>
       <strong>Confirm before saving</strong>
-      <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>{JSON.stringify(draft.payload, null, 2)}</pre>
+      {embedded ? <div className="trip-import-summary">
+        {kind === 'receipt' ? <p><strong>{draft.payload.description}</strong> · {draft.payload.currency} {Number(draft.payload.amount).toFixed(2)} · {draft.payload.date}</p> :
+          <ul>{(draft.payload.items || []).map((item, index) => <li key={index}><strong>{item.title}</strong> · {item.date}{item.startTime ? ' at ' + item.startTime : ''}{item.kind === 'booking' ? ' · Booking' : ''}</li>)}</ul>}
+        <p>Confirm to save these details and share the original document with your trip group.</p>
+      </div> :
+        <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>{JSON.stringify(draft.payload, null, 2)}</pre>}
       {warnings.map((warning, index) => <p key={index} style={{ color: '#92400e' }}>
         {warning.index != null ? 'Entry ' + (warning.index + 1) + ': ' : ''}{warning.message}
       </p>)}
       <div style={{ display: 'flex', gap: 8 }}>
-        <button className="btn-primary" disabled={busy} onClick={() => resolve('confirm')}>Confirm save</button>
+        <button className="btn-primary" disabled={busy} onClick={() => resolve('confirm')}>{embedded ? 'Confirm & share with group' : 'Confirm save'}</button>
         <button className="btn-secondary" disabled={busy} onClick={() => resolve('cancel')}>Back to edit</button>
       </div>
     </div>}
   </section>;
-};
+});
