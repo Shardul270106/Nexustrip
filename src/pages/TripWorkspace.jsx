@@ -1173,7 +1173,7 @@ export const TripWorkspace = () => {
       {/* Add Participant Modal */}
       {showAddParticipantModal && <InviteMemberDialog tripId={tripId}
         onClose={() => setShowAddParticipantModal(false)}
-        onSent={() => { setInvitationRefresh(v => v + 1); }} />}
+        onSent={result => { setInvitationRefresh(v => v + 1); if (result?.addedDirectly) loadTripData(); }} />}
 
       {/* Early Departure Recalculation Modal */}
       {showDepartModal && selectedParticipantForDepart && (

@@ -11,8 +11,8 @@ export const InviteMemberDialog = ({ tripId, onClose, onSent }) => {
     setBusy(true);
     setError('');
     try {
-      await api.inviteMember(tripId, { email, multiplier: Number(multiplier) });
-      onSent();
+      const result = await api.inviteMember(tripId, { email, multiplier: Number(multiplier) });
+      onSent(result);
       onClose();
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
@@ -20,8 +20,8 @@ export const InviteMemberDialog = ({ tripId, onClose, onSent }) => {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-dialog invitation-dialog" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
-        <h3>Invite Member</h3>
-        <p>Send an email invitation to join this trip. The member joins after accepting.</p>
+        <h3>Add Member</h3>
+        <p>Existing NexusTrip users are added immediately. New users receive an invitation to join.</p>
         <form onSubmit={submit} style={{ display: 'grid', gap: 14, marginTop: 16 }}>
           <label>Email address<input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="member@example.com" /></label>
           <label>Cost multiplier<input type="number" min="0.01" step="0.01" required value={multiplier} onChange={e => setMultiplier(e.target.value)} /></label>
@@ -30,7 +30,7 @@ export const InviteMemberDialog = ({ tripId, onClose, onSent }) => {
           {error && <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
             <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-            <button className="btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send Invitation'}</button>
+            <button className="btn-primary" disabled={busy}>{busy ? 'Processing…' : 'Add or Invite'}</button>
           </div>
         </form>
       </div>
@@ -217,8 +217,8 @@ export const InvitationList = ({ tripId, tripName, expenses, participants, refre
         disabled={dismissingId === invite._id} onClick={() => dismiss(invite._id)}>×</button>}
       <div className="invitation-card-main">
         <div className="invitation-details">
-          <div className="invitation-identity"><strong>{invite.email}</strong><span className="invitation-badge" data-status={invite.status}>{invite.status}</span></div>
-          <p>{invite.status === 'pending' ? 'Expires ' : 'Expiry date · '}{new Date(invite.expiresAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+          <div className="invitation-identity"><strong>{invite.email}</strong><span className="invitation-badge" data-status={invite.status}>{invite.addedDirectly ? 'Added' : invite.status}</span></div>
+          <p>{invite.addedDirectly ? 'Added ' : invite.status === 'pending' ? 'Expires ' : 'Expiry date · '}{new Date(invite.addedDirectly ? invite.updatedAt : invite.expiresAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</p>
           {invite.status === 'pending' && emailConfigured && <small>Email · {invite.emailDelivery || 'queued'}{invite.emailDelivery === 'delayed' ? ' (retrying)' : ''}</small>}
         </div>
         {invite.status === 'pending' && <div className="invitation-actions">

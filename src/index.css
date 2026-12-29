@@ -1600,3 +1600,109 @@ img {
   .invitation-actions { width: 100%; }
   .invitation-actions > * { flex: 1 1 auto; justify-content: center; }
 }
+
+.notifications-page {
+  width: min(100%, 960px);
+  margin: 40px auto 64px;
+  padding: 0 24px;
+  color: var(--color-forest-ink);
+}
+.notifications-header, .notifications-heading, .notifications-filters,
+.notification-row, .notification-row-title, .notifications-mark {
+  display: flex;
+  align-items: center;
+}
+.notifications-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 24px;
+  background: #f8f8ef;
+  border: 1px solid #d5dece;
+  border-radius: 20px;
+}
+.notifications-heading { gap: 16px; }
+.notifications-heading-icon, .notification-row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #245b32;
+  background: #dff0d9;
+}
+.notifications-heading-icon { width: 52px; height: 52px; border-radius: 16px; }
+.notifications-heading h2 { font-size: 36px; line-height: 1; }
+.notifications-heading p { margin-top: 5px; color: #516258; font-size: 14px; }
+.notifications-mark {
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #c5d2bf;
+  border-radius: 10px;
+  background: #fffefa;
+  color: #24432b;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.notifications-mark:hover:not(:disabled) { background: #e5f1e0; }
+.notifications-mark:disabled { opacity: .55; cursor: default; }
+.notifications-filters { gap: 8px; margin: 24px 0; border-bottom: 1px solid #d2d8cc; }
+.notifications-filters button {
+  gap: 8px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #526156;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notifications-filters button[aria-pressed="true"] { color: #235c30; border-bottom-color: #398641; }
+.notifications-filters span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e0e6d9;
+  font-size: 12px;
+}
+.notifications-group { margin-top: 24px; }
+.notifications-group h3 { margin: 0 0 12px 2px; font-size: 17px; letter-spacing: .035em; color: #526156; }
+.notifications-list { display: grid; gap: 10px; }
+.notifications-page .notification-row {
+  width: 100%;
+  gap: 14px;
+  padding: 16px 18px;
+  text-align: left;
+  border: 1px solid #d7ded1;
+  border-radius: 14px;
+  background: #fffefa;
+  color: var(--color-forest-ink);
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.notifications-page .notification-row[data-unread="true"] { background: #f3f8ed; border-color: #b9d5ad; }
+.notifications-page .notification-row:hover { border-color: #80a775; background: #edf5e7; }
+.notification-row-icon { width: 42px; height: 42px; border-radius: 13px; }
+.notification-row-content { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.notification-row-title { gap: 8px; font-size: 15px; font-weight: 700; }
+.notification-unread { width: 8px; height: 8px; border-radius: 50%; background: #34823d; }
+.notification-row-message { font-size: 14px; color: #405047; overflow-wrap: anywhere; }
+.notification-row time { margin-top: 3px; color: #58665c; font-size: 12px; }
+.notification-arrow { flex: none; color: #56735a; }
+.notifications-empty, .notifications-error {
+  border: 1px solid #d7ded1;
+  border-radius: 16px;
+  background: #fffefa;
+  padding: 24px;
+}
+.notifications-empty { display: grid; justify-items: center; gap: 8px; text-align: center; color: #526156; }
+.notifications-empty strong { color: var(--color-forest-ink); }
+.notifications-error { margin: 12px 0; color: #8b3831; }
+.notifications-error button { margin-left: 8px; color: inherit; text-decoration: underline; background: transparent; border: 0; cursor: pointer; }
+@media (max-width: 600px) {
+  .notifications-page { margin-top: 20px; padding: 0 14px; }
+  .notifications-header { padding: 16px; }
+  .notifications-heading { gap: 10px; }
+  .notifications-heading h2 { font-size: 30px; }
+  .notifications-mark { width: 100%; justify-content: center; }
+  .notifications-page .notification-row { padding: 12px; gap: 10px; }
+  .notification-row-icon { width: 36px; height: 36px; }
+}

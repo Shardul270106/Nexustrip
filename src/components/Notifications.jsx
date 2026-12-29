@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell } from 'lucide-react';
+import { Bell, CheckCheck, ArrowRight, Inbox, Mail, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 
@@ -42,30 +42,84 @@ export const NotificationLink = () => {
 export const NotificationsPage = () => {
   const [items, setItems] = useState([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('all');
+  const [marking, setMarking] = useState(false);
   const navigate = useNavigate();
+  const load = () => api.getNotifications().then(res => {
+    setItems(res.notifications);
+    setError('');
+  }).catch(err => setError(err.message)).finally(() => setLoading(false));
   useEffect(() => {
-    const load = () => api.getNotifications().then(res => setItems(res.notifications)).catch(err => setError(err.message));
     load();
     const timer = setInterval(load, 30000);
     return () => clearInterval(timer);
   }, []);
   const open = async item => {
     try {
-      await api.readNotification(item._id);
-      setItems(prev => prev.map(n => n._id === item._id ? { ...n, readAt: new Date() } : n));
-      window.dispatchEvent(new Event('notifications-changed'));
+      if (!item.readAt) {
+        await api.readNotification(item._id);
+        setItems(prev => prev.map(n => n._id === item._id ? { ...n, readAt: new Date() } : n));
+        window.dispatchEvent(new Event('notifications-changed'));
+      }
+      setError('');
       if (item.path) navigate(item.path);
     } catch (err) { setError(err.message); }
   };
-  return <main style={{ maxWidth: 740, margin: '32px auto', padding: 16 }}>
-    <h2>Notifications</h2>
-    {error && <p role="alert">{error}</p>}
-    {!items.length && <p>No notifications yet.</p>}
-    {items.map(item => <button key={item._id} onClick={() => open(item)} className="card-cream" style={{
-      display: 'block', width: '100%', textAlign: 'left', margin: '12px 0', padding: 16,
-      borderLeft: item.readAt ? '4px solid #cbd5e1' : '4px solid #16a34a', cursor: 'pointer'
-    }}>
-      <strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString()}</small>
-    </button>)}
+  const unread = items.filter(item => !item.readAt);
+  const markAll = async () => {
+    setMarking(true);
+    setError('');
+    const results = await Promise.allSettled(unread.map(item => api.readNotification(item._id)));
+    const readIds = new Set(unread.filter((_, i) => results[i].status === 'fulfilled').map(item => item._id));
+    setItems(prev => prev.map(item => readIds.has(item._id) ? { ...item, readAt: new Date() } : item));
+    if (results.some(result => result.status === 'rejected')) setError('Some notifications could not be marked as read. Please try again.');
+    window.dispatchEvent(new Event('notifications-changed'));
+    setMarking(false);
+  };
+  const visible = filter === 'unread' ? unread : items;
+  const startToday = new Date();
+  startToday.setHours(0, 0, 0, 0);
+  const startYesterday = new Date(startToday);
+  startYesterday.setDate(startYesterday.getDate() - 1);
+  const groups = [
+    ['Today', visible.filter(item => new Date(item.createdAt) >= startToday)],
+    ['Yesterday', visible.filter(item => new Date(item.createdAt) >= startYesterday && new Date(item.createdAt) < startToday)],
+    ['Earlier', visible.filter(item => new Date(item.createdAt) < startYesterday || !item.createdAt)]
+  ];
+  return <main className="notifications-page">
+    <header className="notifications-header">
+      <div className="notifications-heading">
+        <span className="notifications-heading-icon" aria-hidden="true"><Bell size={24} /></span>
+        <div><h2>Notifications</h2><p>Updates from your trips, all in one place.</p></div>
+      </div>
+      <button type="button" className="notifications-mark" onClick={markAll} disabled={!unread.length || marking || loading}>
+        <CheckCheck size={18} aria-hidden="true" /> {marking ? 'Marking…' : 'Mark all as read'}
+      </button>
+    </header>
+    <div className="notifications-filters" aria-label="Filter notifications">
+      <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All <span>{items.length}</span></button>
+      <button type="button" aria-pressed={filter === 'unread'} onClick={() => setFilter('unread')}>Unread <span>{unread.length}</span></button>
+    </div>
+    {error && <div className="notifications-error" role="alert">{error} <button type="button" onClick={load}>Retry</button></div>}
+    {loading ? <p className="notifications-empty" role="status">Loading notifications…</p> : !visible.length && !error ?
+      <div className="notifications-empty"><Inbox size={30} aria-hidden="true" />
+        <strong>{filter === 'unread' ? 'You’re all caught up' : 'No notifications yet'}</strong>
+        <p>{filter === 'unread' ? 'There are no unread updates right now.' : 'Trip updates will appear here when they arrive.'}</p>
+      </div> : groups.map(([label, entries]) => entries.length > 0 && <section className="notifications-group" key={label} aria-label={label}>
+        <h3>{label}</h3>
+        <div className="notifications-list">{entries.map(item => {
+          const Icon = /member|joined/i.test(item.title) ? Users : /invitation|email/i.test(item.title) ? Mail : Bell;
+          return <button type="button" key={item._id} className="notification-row" data-unread={!item.readAt} onClick={() => open(item)}>
+            <span className="notification-row-icon" aria-hidden="true"><Icon size={20} /></span>
+            <span className="notification-row-content"><span className="notification-row-title">{item.title}
+              {!item.readAt && <span className="notification-unread" aria-label="Unread" />}</span>
+              <span className="notification-row-message">{item.message}</span>
+              <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time>
+            </span>
+            {item.path && <ArrowRight className="notification-arrow" size={19} aria-hidden="true" />}
+          </button>;
+        })}</div>
+      </section>)}
   </main>;
 };
