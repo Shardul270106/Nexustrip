@@ -113,6 +113,7 @@ export const DocumentImportPanel = forwardRef(function DocumentImportPanel({ tri
     {notice && <p role="status" style={{ color: '#166534' }}>{notice}</p>}
     {kind && <p style={{ fontSize: 12, color: 'var(--color-muted)' }}>{fileName}</p>}
     {kind && extractionMethod.startsWith('groq-') && <p style={{ fontSize: 12, color: 'var(--color-muted)' }}>Extracted with Groq · Review before saving</p>}
+    {kind && extractionMethod.startsWith('ollama-') && <p style={{ fontSize: 12, color: 'var(--color-muted)' }}>Extracted with Ollama · Review before saving</p>}
     {kind && !draft && <form onSubmit={preview} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
       {warnings.map((warning, index) => <p key={index} style={{ color: '#92400e', fontSize: 12 }}>
         {warning.index != null ? `Entry ${warning.index + 1}: ` : ''}{warning.message}
