@@ -112,6 +112,7 @@ export const DocumentImportPanel = forwardRef(function DocumentImportPanel({ tri
     {embedded && error && !kind && !busy && <button type="button" className="chat-secondary" onClick={() => { reset(); setError(''); onDiscard?.(); }}>Close</button>}
     {notice && <p role="status" style={{ color: '#166534' }}>{notice}</p>}
     {kind && <p style={{ fontSize: 12, color: 'var(--color-muted)' }}>{fileName}</p>}
+    {kind && extractionMethod.startsWith('nvidia-') && <p style={{ fontSize: 12, color: 'var(--color-muted)' }}>Extracted with NVIDIA · Review before saving</p>}
     {kind && extractionMethod.startsWith('groq-') && <p style={{ fontSize: 12, color: 'var(--color-muted)' }}>Extracted with Groq · Review before saving</p>}
     {kind && extractionMethod.startsWith('ollama-') && <p style={{ fontSize: 12, color: 'var(--color-muted)' }}>Extracted with Ollama · Review before saving</p>}
     {kind && !draft && <form onSubmit={preview} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
